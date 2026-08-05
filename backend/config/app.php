@@ -56,6 +56,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Public Registration
+    |--------------------------------------------------------------------------
+    |
+    | When false, the public /api/register endpoint rejects new signups
+    | (except when APP_ENV=local). Set ALLOW_REGISTRATION=true to enable.
+    |
+    */
+
+    'allow_registration' => env('ALLOW_REGISTRATION', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

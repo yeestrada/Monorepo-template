@@ -1,4 +1,4 @@
-# Monorepo Template (TruckYTECH base)
+# Monorepo Template
 
 Original monorepo template for multiple subsystems: **Laravel API** + **React SPA**, with user, role, and permission management.
 
@@ -50,6 +50,21 @@ DB_PASSWORD=root
 
 ### 2. Backend
 
+Set a strong admin password **before** seeding (required):
+
+```
+ADMIN_PASSWORD=your-strong-password-here
+```
+
+Optional security-related variables:
+
+```
+ALLOW_REGISTRATION=false
+SANCTUM_TOKEN_EXPIRATION=10080
+FRONTEND_URL=http://localhost:5173
+APP_FRONTEND_URL=http://localhost:5173
+```
+
 ```bash
 cd backend
 composer install
@@ -58,6 +73,8 @@ php artisan serve
 ```
 
 API available at `http://127.0.0.1:8000/api`
+
+The seeded admin account is `admin@example.com` with the password from `ADMIN_PASSWORD`. There is no weak default password in the codebase.
 
 ### 3. Frontend
 
@@ -69,11 +86,6 @@ npm run dev
 
 App available at `http://localhost:5173`
 
-## Default credentials
-
-- Email: `admin@truckytech.com`
-- Password: `admin`
-
 ## Authorization
 
 - `admin` role: full access to every module.
@@ -84,4 +96,4 @@ Switching database engines (MySQL → PostgreSQL, etc.) only requires updating `
 ## Notes
 
 - This repository is the **shared template**.
-- Product instances (for example TruckYTECH) should live in their own repos derived from this base.
+- Product instances should live in their own repos derived from this base.

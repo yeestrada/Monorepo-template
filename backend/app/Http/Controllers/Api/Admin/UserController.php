@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
 {
@@ -54,12 +55,16 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
             'role_id' => ['nullable', 'exists:roles,id'],
         ]);
 
         $roleId = $validated['role_id']
             ?? Role::where('slug', 'user')->value('id');
+
+        if ($this->isAdminRoleId($roleId) && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => __('app.admin.users.cannot_assign_admin')], 403);
+        }
 
         $user = User::create([
             'name' => $validated['name'],
@@ -80,8 +85,16 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role_id' => ['required', 'exists:roles,id'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
         ]);
+
+        if ($user->id === $request->user()->id && (int) $validated['role_id'] !== (int) $user->role_id) {
+            return response()->json(['message' => __('app.admin.users.cannot_change_own_role')], 403);
+        }
+
+        if ($this->isAdminRoleId($validated['role_id']) && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => __('app.admin.users.cannot_assign_admin')], 403);
+        }
 
         $payload = [
             'name' => $validated['name'],
@@ -89,11 +102,17 @@ class UserController extends Controller
             'role_id' => $validated['role_id'],
         ];
 
-        if (! empty($validated['password'])) {
+        $passwordChanged = ! empty($validated['password']);
+
+        if ($passwordChanged) {
             $payload['password'] = $validated['password'];
         }
 
         $user->update($payload);
+
+        if ($passwordChanged) {
+            $user->tokens()->delete();
+        }
 
         return response()->json([
             'message' => __('app.api.user_updated'),
@@ -110,5 +129,14 @@ class UserController extends Controller
         $user->delete();
 
         return response()->json(['message' => __('app.api.user_deleted')]);
+    }
+
+    private function isAdminRoleId(mixed $roleId): bool
+    {
+        if ($roleId === null) {
+            return false;
+        }
+
+        return Role::where('id', $roleId)->where('slug', 'admin')->exists();
     }
 }

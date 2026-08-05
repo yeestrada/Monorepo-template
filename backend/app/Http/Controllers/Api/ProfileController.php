@@ -55,8 +55,11 @@ class ProfileController extends Controller
             'password' => $validated['password'],
         ]);
 
+        $user->tokens()->delete();
+
         return response()->json([
             'message' => __('app.preferences.password_updated'),
+            'requires_relogin' => true,
         ]);
     }
 }

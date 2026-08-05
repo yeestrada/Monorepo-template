@@ -8,7 +8,7 @@ const inputClass =
   'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100';
 
 export default function PreferencesModal({ show, onClose }) {
-  const { user, persistUser, refreshUser } = useAuth();
+  const { user, persistUser, refreshUser, logout } = useAuth();
   const { t } = useTranslations();
 
   const [profile, setProfile] = useState({ name: '', email: '' });
@@ -65,6 +65,11 @@ export default function PreferencesModal({ show, onClose }) {
       const { data } = await api.put('/profile/password', password);
       setPassword({ current_password: '', password: '', password_confirmation: '' });
       setPasswordMessage(data.message || t('preferences.password_updated'));
+      if (data.requires_relogin) {
+        await logout();
+        window.location.href = '/login';
+        return;
+      }
     } catch (err) {
       setPasswordErrors(err.response?.data?.errors || {});
       setPasswordMessage(err.response?.data?.message || '');

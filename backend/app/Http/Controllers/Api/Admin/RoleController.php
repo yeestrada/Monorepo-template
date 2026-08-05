@@ -54,9 +54,15 @@ class RoleController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $slug = Str::slug($validated['slug']);
+
+        if ($slug === 'admin' && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => __('app.admin.roles.cannot_modify_admin')], 403);
+        }
+
         $role = Role::create([
             'name' => $validated['name'],
-            'slug' => Str::slug($validated['slug']),
+            'slug' => $slug,
             'description' => $validated['description'] ?? null,
         ]);
 
@@ -71,19 +77,31 @@ class RoleController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $slug = Str::slug($validated['slug']);
+
+        if (! $request->user()->isAdmin()) {
+            if ($role->slug === 'admin' || $slug === 'admin') {
+                return response()->json(['message' => __('app.admin.roles.cannot_modify_admin')], 403);
+            }
+        }
+
         $role->update([
             'name' => $validated['name'],
-            'slug' => Str::slug($validated['slug']),
+            'slug' => $slug,
             'description' => $validated['description'] ?? null,
         ]);
 
         return response()->json(['message' => __('app.api.role_updated'), 'role' => $role]);
     }
 
-    public function destroy(Role $role): JsonResponse
+    public function destroy(Request $request, Role $role): JsonResponse
     {
         if ($role->slug === 'admin') {
             return response()->json(['message' => __('app.admin.roles.cannot_delete_admin')], 422);
+        }
+
+        if ($request->user()->role_id === $role->id) {
+            return response()->json(['message' => __('app.admin.roles.cannot_delete_own')], 403);
         }
 
         if ($role->users()->count() > 0) {
@@ -109,6 +127,16 @@ class RoleController extends Controller
 
     public function updatePermissions(Request $request, Role $role): JsonResponse
     {
+        if (! $request->user()->isAdmin()) {
+            if ($role->slug === 'admin') {
+                return response()->json(['message' => __('app.admin.roles.cannot_modify_admin')], 403);
+            }
+
+            if ($request->user()->role_id === $role->id) {
+                return response()->json(['message' => __('app.admin.roles.cannot_modify_own_permissions')], 403);
+            }
+        }
+
         $permissionIds = $request->input('permission_ids', []);
         if (! is_array($permissionIds)) {
             $permissionIds = [];

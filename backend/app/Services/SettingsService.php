@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 
 class SettingsService
 {
@@ -26,7 +28,7 @@ class SettingsService
     /**
      * @return array<string, mixed>
      */
-    public function getGroup(string $group): array
+    public function getGroup(string $group, bool $maskSecrets = true): array
     {
         $defaults = $this->defaults()[$group] ?? [];
         $stored = Setting::query()
@@ -37,13 +39,38 @@ class SettingsService
         $merged = array_merge($defaults, $stored);
 
         foreach ($merged as $key => $value) {
-            if ($this->isSecret($group, $key)) {
-                $merged[$key] = $this->maskSecret($value);
-                $merged[$key.'_set'] = filled($value);
+            if (! $this->isSecret($group, $key)) {
+                continue;
+            }
+
+            $plain = $this->decryptSecret($value);
+            $merged[$key.'_set'] = filled($plain);
+
+            if ($maskSecrets) {
+                $merged[$key] = $this->maskSecret($plain);
+            } else {
+                $merged[$key] = $plain ?? '';
             }
         }
 
         return $merged;
+    }
+
+    /**
+     * Return a decrypted secret value for runtime use (mail, stripe, etc.).
+     */
+    public function getSecret(string $group, string $key): ?string
+    {
+        if (! $this->isSecret($group, $key)) {
+            return null;
+        }
+
+        $value = Setting::query()
+            ->where('group', $group)
+            ->where('key', $key)
+            ->value('value');
+
+        return $this->decryptSecret($value);
     }
 
     /**
@@ -65,6 +92,13 @@ class SettingsService
                 if ($value === null || $value === '' || $this->looksMasked($value)) {
                     continue;
                 }
+
+                Setting::updateOrCreate(
+                    ['group' => $group, 'key' => $key],
+                    ['value' => Crypt::encryptString((string) $value)]
+                );
+
+                continue;
             }
 
             Setting::updateOrCreate(
@@ -90,7 +124,7 @@ class SettingsService
                 'username' => '',
                 'password' => '',
                 'from_address' => '',
-                'from_name' => config('app.name', 'TruckYTECH'),
+                'from_name' => config('app.name', 'Monorepo Template'),
             ],
             'stripe' => [
                 'enabled' => '0',
@@ -119,5 +153,19 @@ class SettingsService
     private function looksMasked(mixed $value): bool
     {
         return is_string($value) && preg_match('/^\*+$/', $value) === 1;
+    }
+
+    private function decryptSecret(mixed $value): ?string
+    {
+        if (! filled($value) || ! is_string($value)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($value);
+        } catch (DecryptException) {
+            // Legacy plaintext values stored before encryption was introduced.
+            return $value;
+        }
     }
 }

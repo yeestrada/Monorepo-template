@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { useTranslations } from '@/context/LocaleContext';
 
 function DashboardIcon({ className = 'h-4 w-4' }) {
@@ -54,8 +55,23 @@ const linkClass = (active) =>
       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-100'
   }`;
 
+const navItems = [
+  { to: '/admin/roles', permission: 'roles.manage', labelKey: 'admin.menu.roles', Icon: RolesIcon },
+  { to: '/admin/users', permission: 'users.manage', labelKey: 'admin.menu.users', Icon: UsersIcon },
+  {
+    to: '/admin/permissions',
+    permission: 'permissions.manage',
+    labelKey: 'admin.menu.permissions',
+    Icon: PermissionsIcon,
+  },
+  { to: '/admin/config', permission: 'config.manage', labelKey: 'admin.menu.config', Icon: ConfigIcon },
+];
+
 export default function AdminSidebar({ sidebarOpen = true, onToggleSidebar, currentPath = '' }) {
   const { t } = useTranslations();
+  const { hasPermission } = useAuth();
+
+  const visibleItems = navItems.filter((item) => hasPermission(item.permission));
 
   return (
     <aside className="flex h-full flex-col">
@@ -91,33 +107,21 @@ export default function AdminSidebar({ sidebarOpen = true, onToggleSidebar, curr
       </div>
 
       <nav className={`flex flex-1 flex-col gap-1 px-4 pb-4 pt-1 ${sidebarOpen ? '' : 'hidden'}`}>
-        <div className="mb-1 mt-4 px-3 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-          {t('admin.menu.administration')}
-        </div>
-        <Link to="/admin/roles" className={linkClass(currentPath.startsWith('/admin/roles'))}>
-          <span className="flex items-center gap-2">
-            <RolesIcon />
-            <span>{t('admin.menu.roles')}</span>
-          </span>
-        </Link>
-        <Link to="/admin/users" className={linkClass(currentPath.startsWith('/admin/users'))}>
-          <span className="flex items-center gap-2">
-            <UsersIcon />
-            <span>{t('admin.menu.users')}</span>
-          </span>
-        </Link>
-        <Link to="/admin/permissions" className={linkClass(currentPath.startsWith('/admin/permissions'))}>
-          <span className="flex items-center gap-2">
-            <PermissionsIcon />
-            <span>{t('admin.menu.permissions')}</span>
-          </span>
-        </Link>
-        <Link to="/admin/config" className={linkClass(currentPath.startsWith('/admin/config'))}>
-          <span className="flex items-center gap-2">
-            <ConfigIcon />
-            <span>{t('admin.menu.config')}</span>
-          </span>
-        </Link>
+        {visibleItems.length > 0 && (
+          <>
+            <div className="mb-1 mt-4 px-3 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+              {t('admin.menu.administration')}
+            </div>
+            {visibleItems.map(({ to, labelKey, Icon }) => (
+              <Link key={to} to={to} className={linkClass(currentPath.startsWith(to))}>
+                <span className="flex items-center gap-2">
+                  <Icon />
+                  <span>{t(labelKey)}</span>
+                </span>
+              </Link>
+            ))}
+          </>
+        )}
       </nav>
     </aside>
   );

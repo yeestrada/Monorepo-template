@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class AdminUserSeeder extends Seeder
 {
@@ -18,10 +19,16 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        $password = 'admin';
+        $password = env('ADMIN_PASSWORD');
+
+        if (! filled($password)) {
+            throw new RuntimeException(
+                'ADMIN_PASSWORD must be set in the environment before seeding the admin user.'
+            );
+        }
 
         User::updateOrCreate(
-            ['email' => 'admin@truckytech.com'],
+            ['email' => 'admin@example.com'],
             [
                 'name' => 'Admin',
                 'password' => $password,

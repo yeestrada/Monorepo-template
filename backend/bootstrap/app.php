@@ -19,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
         ]);
 
+        $middleware->throttleApi();
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'permission' => EnsureUserHasPermission::class,

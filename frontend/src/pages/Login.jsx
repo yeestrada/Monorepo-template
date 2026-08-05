@@ -10,8 +10,8 @@ export default function Login() {
   const { login } = useAuth();
   const { t } = useTranslations();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@truckytech.com');
-  const [password, setPassword] = useState('admin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState(false);
 
@@ -52,6 +52,7 @@ export default function Login() {
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
               required
+              autoComplete="username"
             />
           </div>
           <div>
@@ -62,6 +63,7 @@ export default function Login() {
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
               required
+              autoComplete="current-password"
             />
           </div>
           <button

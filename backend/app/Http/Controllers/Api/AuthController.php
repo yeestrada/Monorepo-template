@@ -9,16 +9,24 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
     public function register(Request $request): JsonResponse
     {
+        $registrationAllowed = config('app.allow_registration', false)
+            || app()->environment('local');
+
+        if (! $registrationAllowed) {
+            return response()->json(['message' => __('app.api.registration_disabled')], 403);
+        }
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
         $defaultRoleId = Role::where('slug', 'user')->value('id');
@@ -36,6 +44,7 @@ class AuthController extends Controller
             'user' => (new UserResource($user))->resolve(),
             'token' => $token,
             'token_type' => 'Bearer',
+            'expires_in_minutes' => config('sanctum.expiration'),
         ], 201);
     }
 
@@ -61,6 +70,7 @@ class AuthController extends Controller
             'user' => (new UserResource($user))->resolve(),
             'token' => $token,
             'token_type' => 'Bearer',
+            'expires_in_minutes' => config('sanctum.expiration'),
         ]);
     }
 
